@@ -1,0 +1,6 @@
+{
+  "name": "thin-orchestrator-gemini",
+  "displayName": "Thin orchestrator (Gemini 4)",
+  "version": "0.1.0",
+  "description": "Main session plans, briefs and reviews; the hydrogen-builder subagent (Gemini 4 Hydrogen) explores, implements, tests and debugs."
+}
