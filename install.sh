@@ -1,6 +1,6 @@
 #!/bin/bash
 # Install thin-orchestrator-gemini as an agy plugin: ~/.gemini/config/plugins/thin-orchestrator-gemini/
-# (skill + hydrogen-builder subagent). Usage: ./install.sh [HOME_DIR]   (default: $HOME; give another home to install for an isolated agy account)
+# (skill + helium-builder subagent). Usage: ./install.sh [HOME_DIR]   (default: $HOME; give another home to install for an isolated agy account)
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 home=${1:-$HOME}

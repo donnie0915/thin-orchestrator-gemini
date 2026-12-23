@@ -1,6 +1,6 @@
 # 验证：让证据便宜、让教训变成硬规则
 
-本文件的所有做法都遵守一个原则：成本放在 worker（Hydrogen）那边，或者一次投入、之后长期省钱。
+本文件的所有做法都遵守一个原则：成本放在 worker（Gemini Helium）那边，或者一次投入、之后长期省钱。
 任何一条都不应该让主会话多跑命令、多读代码。
 
 ## 1. 行为证据，而不是"能编译"
@@ -54,12 +54,11 @@ diff 越小，主会话审查越便宜。
 只用于"高风险例外"列出的领域（支付、鉴权、多租户、密钥、破坏性迁移、生产行为），且 diff 已通过主会话的常规审查。
 目的是用便宜的模型代替主会话做深度挑错。两种做法，按需要选一种：
 
-- **Hydrogen 复查**：再调一次 `invoke_subagent`（`TypeName: "hydrogen-builder"`）派一个**新的** worker，brief 写明：**只读，不得修改任何文件**；
+- **Helium 复查**：再调一次 `invoke_subagent`（`TypeName: "helium-builder"`，`Model: "Gemini Helium (High)"`）派一个**新的** worker，brief 写明：**只读，不得修改任何文件**；
   目标是尝试推翻这个 diff 的正确性；只报告能用实际运行（测试、命令、最小复现）证明的问题，附复现步骤；
   推测性的意见单独列出、不算发现。这是一个独立的审查任务包，不违反"同一任务包不另派新 worker"。
   它要付全新上下文的固定开销，所以只在高风险时用。
-- **Argon 复查**（事实敏感、合规类检查）：subagent 的 `model` 只认 `flash` / `pro` / `inherit` 三档，钉不到 Argon。
-  需要 Argon 时，另开一个只读会话：`agy --model gemini-4-argon-high -p "<复查 brief：diff 位置、验收标准、只读、只报告可复现的问题>"`
+- **Argon 复查**（事实敏感、合规类检查）：若当前模型目录不含 Argon，另开一个只读会话：`agy --model gemini-4-argon-high -p "<复查 brief：diff 位置、验收标准、只读、只报告可复现的问题>"`
   （具体 id 以该账号 `agy models` 为准）。主会话只读它的结论。
 - 主会话只读复查报告：被证明的问题 → 一次性用 `send_message` 发回原实现 worker 返工；未被证明的 → 忽略或记为遗留风险。
 - 审查后用 `git status --porcelain` 确认复查者没有改动文件。

@@ -2,7 +2,7 @@
 
 ## 默认：一个 writer，不加额外编排
 
-默认在当前工作区派一个 hydrogen-builder，处理一个完整的端到端阶段任务包。
+默认在当前工作区派一个 helium-builder（`invoke_subagent` 显式传 `Model: "Gemini Helium (High)"`），处理一个完整的端到端阶段任务包。
 主会话给契约、派发一次、等待一次、审查一份完成报告。worker 负责范围内的仓库探索、实现、测试、调试，
 以及 brief 要求的常规浏览器/视觉 QA。不需要外部 CLI、脚本 runner 或自动 commit。
 

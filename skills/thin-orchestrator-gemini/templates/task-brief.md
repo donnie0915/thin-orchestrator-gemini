@@ -1,7 +1,7 @@
 # <任务 ID>: <可审查的交付物>
 
 ## 分配
-执行者: hydrogen-builder
+执行者: helium-builder (Gemini Helium (High))
 阶段: <阶段 ID>
 工作目录: <主会话已核实的确切路径>
 Baseline: <分支/commit + 既有改动，或明确的非 Git 快照>

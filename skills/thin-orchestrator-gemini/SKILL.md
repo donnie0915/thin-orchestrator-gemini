@@ -1,27 +1,27 @@
 ---
 name: thin-orchestrator-gemini
-description: 用于较大的多文件功能、重构、迁移或按已有计划实施：主会话（Gemini 4 Neon，账号有 Ultra 时用 Carbon）负责设计、写任务说明和最终验收，hydrogen-builder 子代理（Gemini 4 Hydrogen）负责仓库探索、实现、测试和调试。一句话能改完的小修改、纯问答、用户明确要求不委派时跳过。hydrogen-builder 自身不得使用本 skill。
+description: 用于较大的多文件功能、重构、迁移或按已有计划实施：主会话（Gemini 4 Neon，账号有 Ultra 时用 Carbon）负责设计、写任务说明和最终验收，helium-builder 子代理（Gemini Helium）负责仓库探索、实现、测试和调试。一句话能改完的小修改、纯问答、用户明确要求不委派时跳过。helium-builder 自身不得使用本 skill。
 ---
 
-# 主会话规划，hydrogen-builder 实现，主会话验收
+# 主会话规划，helium-builder 实现，主会话验收
 
-本 skill 只规定工作流。主会话用哪个模型由用户在启动或 `/model` 里选；worker 的模型由
-`agents/hydrogen-builder.md` 的 `model` 字段（档位，见下）决定。
+本 skill 只规定工作流。主会话用哪个模型由用户在启动或 `/model` 里选；`agents/helium-builder.md` **故意省略** `model` 字段
+（frontmatter 中写任何档位——包括 `flash` 或 `inherit`——都会覆盖调用参数），由主会话在调用 `invoke_subagent` 时显式传入 `Model: "Gemini Helium (High)"` 指定 worker 模型。
 
 ## 模型分工
 
 | 角色 | 模型 | 说明 |
 | --- | --- | --- |
 | 主会话：规划 / 验收 | Gemini 4 **Neon**（默认 high，疑难用 xhigh） | AI Pro 可用的主力。账号有 AI Ultra 时，最难的架构、跨代码库深度排错改用 **Carbon** |
-| worker：实现 / 测试 / 调试 | Gemini 4 **Hydrogen**（hydrogen-builder，档位 `flash`） | 快速执行者 |
-| 可选：事实敏感的复查、合规检查 | Gemini 4 **Argon** | 幻觉最少、偏保守。subagent 的 `model` 只认档位（`flash` / `pro` / `inherit`），**钉不到 Argon**：要用就另开一个 `--model gemini-4-argon-*` 的只读会话，把 diff 和验收标准交给它（见 verification.md 第 5 节） |
+| worker：实现 / 测试 / 调试 | **Gemini Helium**（`helium-builder`，派发时显式指定 `Model: "Gemini Helium (High)"`） | 快速执行者，疑难实现可选 `Gemini Helium (XHigh)` |
+| 可选：事实敏感的复查、合规检查 | Gemini 4 **Argon** | 幻觉最少、偏保守。若当前模型目录不含 Argon，另开一个 `--model gemini-4-argon-*` 的只读会话，把 diff 和验收标准交给它（见 verification.md 第 5 节） |
 
 不要在 skill 里估价或承诺省多少钱；要衡量成本，用实际用量记录。
 
 ## 流程形状
 
 主会话的 token 只花在杠杆最高的地方：架构、验收标准、实质风险、最终验收。
-契约定好之后，hydrogen-builder 负责范围内的仓库探索、实现、测试、调试和常规浏览器/视觉 QA。
+契约定好之后，helium-builder 负责范围内的仓库探索、实现、测试、调试和常规浏览器/视觉 QA。
 
 一个正常阶段的根会话形状：**一次规划 → 一次派发给一个 worker → 一次等待 → 一次批量验收 → 一次最终回复**。
 这是形状，不是跳过证据或在结果没对之前就停下的理由。只有具体阻塞或架构、安全、生产风险才增加主会话的工作。
@@ -38,17 +38,18 @@ description: 用于较大的多文件功能、重构、迁移或按已有计划�
 任一条不满足，主会话直接做完，不要走这套委派流程。委派有固定开销（worker 全新上下文、写 brief、验收整个 patch），
 会吃掉便宜模型的单价优势；省钱只发生在实现循环本身很长的任务上。
 
-较大的构建，先说清楚主会话负责什么、hydrogen-builder 实现什么。
+较大的构建，先说清楚主会话负责什么、helium-builder 实现什么。
 
 沿用用户已有的授权和决策。用户明确要求"规划并实现"，就已授权范围内的流程，不需要每个阶段再问一次。
 只问仓库里无法确定的实质性产品/风险决策。只要求规划时，不实现。
 
 ## 2. 确认 worker 可用
 
-hydrogen-builder 是本 skill 所在插件（`thin-orchestrator-gemini`）带的 subagent 类型。派发时调用 `invoke_subagent`，
-`TypeName` 填 `hydrogen-builder`；如果工具报 `subagent "hydrogen-builder" not found`，插件没装好或被禁用
+helium-builder 是本 skill 所在插件（`thin-orchestrator-gemini`）带的 subagent 类型。派发时调用 `invoke_subagent`，
+`TypeName` 填 `helium-builder`，并**显式传 `Model: "Gemini Helium (High)"`**（不可省略，否则会继承主会话模型）；
+如果工具报 `subagent "helium-builder" not found`，插件没装好或被禁用
 （`agy plugin list` / `agy plugin enable thin-orchestrator-gemini`）。此时完成规划后停下，报告原因。
-**不要**用 `self`、`research` 或 `define_subagent` 现定义一个来代替：`self` 继承主会话的模型，省成本的前提就没了。
+**不要**用 `self`、`research` 或 `define_subagent` 现定义一个来代替：`self` 默认继承主会话的模型且没有 worker 的约束提示词，省成本与隔离边界的前提就没了。
 
 ## 3. 先设计，再拆分
 
@@ -81,7 +82,7 @@ hydrogen-builder 是本 skill 所在插件（`thin-orchestrator-gemini`）带的
 读 [references/execution.md](references/execution.md)。
 
 - 派发前记录 baseline：`git status --porcelain`、分支/HEAD、未跟踪文件清单（非 Git 目录则记录相关文件快照）。
-- 调用 `invoke_subagent`：`TypeName: "hydrogen-builder"`，`Workspace: "inherit"`，prompt 写完整 brief，再加最少必要的共享上下文：
+- 调用 `invoke_subagent`：`TypeName: "helium-builder"`，`Model: "Gemini Helium (High)"`（疑难实现可选 `"Gemini Helium (XHigh)"`，**禁止省略 `Model`**），`Workspace: "inherit"`，prompt 写完整 brief，再加最少必要的共享上下文：
   契约、任务 ID、工作目录、baseline、依赖产物、报告路径。worker **看不到**本会话历史，决策必须写进 brief。
   不转发整段对话、不重复做仓库调查、不转发冗长日志。**记下返回的 conversation id**：返工要用它。
 - 默认当前工作区只有**一个** writer。worker 持有的路径主会话不改。
